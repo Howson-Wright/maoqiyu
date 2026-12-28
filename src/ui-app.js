@@ -522,7 +522,7 @@ function renderWorkspaceTree() {
     treeEl.innerHTML = `
       <div class="empty-center">
         <div class="empty-title">DSH 未运行</div>
-        <p class="empty-desc">打开 DeepSeek Harness Desktop 并确认启用 <code>dshctl-bridge</code>，此处会自动连接。</p>
+        <p class="empty-desc">打开 DeepSeek Harness Desktop 并确认启用 <code>maoqiyu-bridge</code>（或兼容的 <code>dshctl-bridge</code>），此处会自动连接。</p>
         <button class="btn outline" id="btn-retry-conn">重新检测</button>
       </div>
     `;
@@ -735,7 +735,7 @@ function renderDetailPane() {
     feedEl.innerHTML = `
       <div class="empty-center">
         <div class="empty-title">${state.snapshot?.status?.online ? '选择一个会话开始' : '等待连接 DeepSeek Harness'}</div>
-        <p class="empty-desc">${state.snapshot?.status?.online ? '左侧按工作区组织了全部 DSH 会话，点击任意工作区旁的 + 可直接在该工作区新建会话。' : '启动 DeepSeek Harness Desktop 并确保启用 dshctl-bridge 插件后会自动连上。'}</p>
+        <p class="empty-desc">${state.snapshot?.status?.online ? '左侧按工作区组织了全部 DSH 会话，点击任意工作区旁的 + 可直接在该工作区新建会话。' : '启动 DeepSeek Harness Desktop 并确保启用 maoqiyu-bridge（或兼容的 dshctl-bridge）桥接插件后会自动连上。'}</p>
         ${!state.snapshot?.status?.online ? `<button class="btn outline" id="btn-retry-conn">重新检测连接</button>` : ''}
       </div>
     `;

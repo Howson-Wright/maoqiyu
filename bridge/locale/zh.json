@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "猫骑鱼 桥接",
+    "description": "将当前 DSH Host 的本地登录链接写入 ~/.maoqiyu/host.json，供 Antigravity 猫骑鱼插件自动连接。"
+  }
+}

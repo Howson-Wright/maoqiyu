@@ -38,12 +38,14 @@
 - **Node.js >= 22**
 - **Google Antigravity**（Desktop App / IDE）
 - 本机已运行 **DeepSeek Harness（DSH 0.3.x / 0.4.x）**，支持以下任意一种连接方式：
-  1. **DSH Desktop 桌面版（推荐）**：在 DSH 中安装并启用来自 [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl) 的 **`dshctl-bridge`** 插件，它会自动将桌面版实时监听地址与登录令牌写入 `~/.dshctl/host.json`。本插件会自动监测该文件变化，DSH 重启或升级后自动热重连。
+  1. **DSH Desktop 桌面版（推荐）**：安装本仓库内置的 **`maoqiyu-bridge`** 桥接插件（位于 [`bridge/`](./bridge/)，安装插件时也会自动复制到 `~/.gemini/config/plugins/dsh/bridge`）。它会自动将桌面版实时监听地址与登录令牌写入 `~/.maoqiyu/host.json`，DSH 重启或升级后自动热重连。*（若你本机已有写入 `~/.dshctl/host.json` 的兼容桥接插件，猫骑鱼也会自动识别，无需重装。）*
   2. **DSH Web 版（`dsh --profile web`）**：将启动日志中带 `?token=...` 的链接配置到环境变量 `DSH_URL`（或分别设置 `DSH_URL` 与 `DSH_TOKEN`）。
 
 ## 安装方式
 
-### 方式一：从源码构建并安装（推荐）
+### 第一步：安装 Antigravity 插件
+
+#### 方式一：从源码构建并安装（推荐）
 
 ```bash
 git clone https://github.com/Howson-Wright/maoqiyu.git
@@ -52,19 +54,31 @@ npm ci
 npm run build:install
 ```
 
-执行 `npm run build:install` 会自动打包 `server/index.mjs` 与 `ui/console.html`，并安装到 `~/.gemini/config/plugins/dsh/`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\dsh`）。
+执行 `npm run build:install` 会自动打包 `server/index.mjs` 与 `ui/console.html`，并将完整插件（含 `bridge/` 桥接插件）安装到 `~/.gemini/config/plugins/dsh/`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\dsh`）。
 
 随后在 Antigravity 的 **Customizations → Plugins** 中启用 **猫骑鱼 (DSH Console)**（或重载 MCP Server）即可使用。
 
-### 方式二：下载预编译 Release 包
+#### 方式二：下载预编译 Release 包
 
 1. 前往 [GitHub Releases](https://github.com/Howson-Wright/maoqiyu/releases) 下载 `maoqiyu-vX.Y.Z.zip`（或 `.tar.gz`）。
 2. 将压缩包内的 `dsh/` 文件夹解压至 `~/.gemini/config/plugins/dsh/`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\dsh`）。
 3. 在 Antigravity 插件页启用 **猫骑鱼 (DSH Console)**。
 
-> 预编译 Release 压缩包内已自动附带 `THIRD_PARTY_NOTICES.md`，包含所有打包依赖的完整开源许可证文本。
+> 预编译 Release 压缩包内已自动附带 `bridge/` 桌面桥接插件与 `THIRD_PARTY_NOTICES.md`（包含所有打包依赖的完整开源许可证文本）。
 
-## 连接 DSH Web 版（无需 `dshctl-bridge`）
+### 第二步：在 DSH Desktop 中启用内置桥接插件（`maoqiyu-bridge`）
+
+DSH Desktop 每次启动都会生成新的本地端口与登录令牌，只需在 DSH 中安装一次内置桥接插件即可自动连接：
+
+1. 打开 **DeepSeek Harness Desktop → 插件 → 添加插件**（Plugins → Add Plugin）。
+2. 在输入框粘贴第一步安装好的 `bridge` 目录**绝对路径**：
+   - **Windows**：`C:\Users\<你的用户名>\.gemini\config\plugins\dsh\bridge`
+   - **macOS / Linux**：`/Users/<你的用户名>/.gemini/config/plugins/dsh/bridge`（或 `/home/<你的用户名>/.gemini/config/plugins/dsh/bridge`）
+3. 点击 **安装**，确认 **猫骑鱼 桥接（MaoQiYu Bridge）** 处于启用状态。
+
+*（若已安装 `dsh` 命令行，也可直接执行 `dsh plugin add <bridge 目录绝对路径>`。）*
+
+## 连接 DSH Web 版（无需桥接插件）
 
 若使用 `dsh --profile web`，可在 `~/.gemini/config/plugins/dsh/mcp_config.json` 中添加 `env`：
 
@@ -109,13 +123,13 @@ npm run notices
 
 ## 安全与隐私设计
 
-- `~/.dshctl/host.json`、`DSH_URL`、`DSH_TOKEN` 中的令牌仅在本地 Node 进程内交换会话 Cookie，**绝不**暴露给前端 iframe 或模型返回内容。
+- `~/.maoqiyu/host.json`、`~/.dshctl/host.json`、`DSH_URL`、`DSH_TOKEN` 中的令牌仅在本地 Node 进程内交换会话 Cookie，**绝不**暴露给前端 iframe 或模型返回内容。
 - 审批（`approval/request`）、提问（`user-questions/request`）及切换 `danger-full-access` 均受强护栏保护，优先由用户在侧边栏面板亲自点击确认。
 - 配置第三方模型时（`dsh_configure_model`）仅接受环境变量名 `apiKeyEnvVar`，不接受明文 API Key。
 
 ## 致谢
 
-- 灵感来源于并兼容 [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl)（MIT 协议）的 `dshctl-bridge`（`~/.dshctl/host.json` 发现约定）。
+- 命令行直连 DSH 本地 API 的设计思路受早期开源项目 [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl)（MIT 协议）启发，并向后兼容 `~/.dshctl/host.json` 本地发现文件。
 - 基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT 协议）的本地 API 以及 [Model Context Protocol](https://modelcontextprotocol.io/) SDK / `@modelcontextprotocol/ext-apps` 构建。
 
 ## 开源协议

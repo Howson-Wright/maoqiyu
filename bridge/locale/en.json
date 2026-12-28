@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MaoQiYu Bridge",
+    "description": "Writes this DSH Host's local login link to ~/.maoqiyu/host.json so the MaoQiYu Antigravity plugin can connect automatically."
+  }
+}

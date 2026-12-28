@@ -31,7 +31,7 @@ function copyRecursive(src, dst) {
   }
 }
 
-const { outRoot } = parseArgs(process.argv.slice(2));
+const { outRoot, installMode } = parseArgs(process.argv.slice(2));
 const serverOutDir = path.join(outRoot, 'server');
 const uiOutDir = path.join(outRoot, 'ui');
 
@@ -94,6 +94,7 @@ if (path.resolve(outRoot) !== path.resolve(__dirname)) {
   }
   copyRecursive(path.join(__dirname, 'assets'), path.join(outRoot, 'assets'));
   copyRecursive(path.join(__dirname, 'skills'), path.join(outRoot, 'skills'));
+  copyRecursive(path.join(__dirname, 'bridge'), path.join(outRoot, 'bridge'));
 }
 
 const serverSize = fs.statSync(path.join(serverOutDir, 'index.mjs')).size;
@@ -101,3 +102,7 @@ const uiSize = fs.statSync(uiOutPath).size;
 console.log(`Built plugin artifacts into ${outRoot}`);
 console.log(`  server/index.mjs: ${(serverSize / 1024).toFixed(1)} KiB`);
 console.log(`  ui/console.html : ${(uiSize / 1024).toFixed(1)} KiB`);
+if (installMode) {
+  console.log(`  bridge/         : ${path.join(outRoot, 'bridge')}`);
+  console.log('  Tip: In DSH Desktop -> Plugins -> Add Plugin, paste the bridge/ path above.');
+}

@@ -52,9 +52,19 @@ const checkFiles = [
   'src/server.mjs',
   'src/dsh-client.mjs',
   'ui/console.html',
+  'bridge/index.js',
+  'bridge/icon.svg',
+  'bridge/package.json',
+  'bridge/cordis.patch.yml',
+  'bridge/locale/en.json',
+  'bridge/locale/zh.json',
 ];
 for (const rel of checkFiles) {
-  const content = fs.readFileSync(path.join(repoRoot, rel), 'utf-8');
+  const full = path.join(repoRoot, rel);
+  if (!fs.existsSync(full)) {
+    throw new Error(`Required file missing: ${rel}`);
+  }
+  const content = fs.readFileSync(full, 'utf-8');
   if (content.includes(FORBIDDEN_WHALE_FRAGMENT)) {
     throw new Error(`Official DeepSeek whale SVG path detected in ${rel}`);
   }
@@ -63,4 +73,11 @@ for (const rel of checkFiles) {
   }
 }
 
-console.log(`Audit PASS: plugin.json OK, ${hexes.length} CSS hex colors OK (zero blue/purple), brand/asset checks OK.`);
+const bridgePkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'bridge', 'package.json'), 'utf-8'));
+if (bridgePkg.name !== 'maoqiyu-bridge' || !bridgePkg.dsh?.bundle?.patch) {
+  throw new Error('bridge/package.json must declare name "maoqiyu-bridge" and dsh.bundle.patch');
+}
+JSON.parse(fs.readFileSync(path.join(repoRoot, 'bridge', 'locale', 'en.json'), 'utf-8'));
+JSON.parse(fs.readFileSync(path.join(repoRoot, 'bridge', 'locale', 'zh.json'), 'utf-8'));
+
+console.log(`Audit PASS: plugin.json + maoqiyu-bridge OK, ${hexes.length} CSS hex colors OK (zero blue/purple), brand/asset checks OK.`);

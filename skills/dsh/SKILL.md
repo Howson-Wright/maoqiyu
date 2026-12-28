@@ -13,7 +13,7 @@ description: >-
 ## 第一步：确认连接或打开控制台
 
 - 先调用 **`dsh_status`** 确认 Host 在线状态、检测到的协议版本（`0.3.x` / `0.4.x`）与待处理审批/提问数。
-- 若离线：提醒用户启动 DeepSeek Harness Desktop（确认已启用 `dshctl-bridge` 插件）或运行 `dsh --profile web`；**不要自行拉起长驻服务**，除非用户明确要求。
+- 若离线：提醒用户启动 DeepSeek Harness Desktop（确认已启用内置的 `maoqiyu-bridge` 或兼容的 `dshctl-bridge` 插件）或运行 `dsh --profile web`；**不要自行拉起长驻服务**，除非用户明确要求。
 - 需要可视化监控、实时查看日志、或让用户亲自审批/回答问题时，调用 **`dsh_open_console`** 在 Antigravity 侧边栏打开 **DSH Console**（MCP App）。
 
 ## 核心工作流
@@ -54,5 +54,5 @@ description: >-
 ## 基本原则
 
 - 用户说“让 dsh 做 X”时，把任务交给 DSH 执行，不要由 Antigravity 越俎代庖；完成后向用户汇报完整 `sessionId`、状态与结论。
-- 绝不读取、打印或猜测 `~/.dshctl/host.json`、Cookie 或 URL 中的登录令牌。
+- 绝不读取、打印或猜测 `~/.maoqiyu/host.json`、`~/.dshctl/host.json`、Cookie 或 URL 中的登录令牌。
 - 任务看似卡住时，先查 `dsh_pending_interactions`、`dsh_jobs` 和 `dsh_log`，不要重复发送同一指令。

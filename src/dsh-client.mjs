@@ -3,7 +3,8 @@
  * for DeepSeek Harness (DSH) 0.3.x & 0.4.x Typert Remote API.
  *
  * Security:
- * - Reads login token strictly from env (DSH_URL / DSH_TOKEN) or ~/.dshctl/host.json.
+ * - Reads login token strictly from env (DSH_URL / DSH_TOKEN) or local bridge files
+ *   (~/.maoqiyu/host.json from bundled maoqiyu-bridge, or compatible ~/.dshctl/host.json).
  * - Never exposes raw tokens or API cookies in returned payloads or error messages.
  * - Uses two distinct Peers:
  *     1. HTTP RPC Peer (interactions=none) for resilient unary calls
@@ -50,12 +51,36 @@ export class DshError extends Error {
   }
 }
 
-function stateDir() {
-  return process.env.DSHCTL_HOME || path.join(os.homedir(), '.dshctl');
+function candidateHostFiles() {
+  if (process.env.MAOQIYU_HOST_FILE) return [process.env.MAOQIYU_HOST_FILE];
+  if (process.env.DSHCTL_HOST_FILE) return [process.env.DSHCTL_HOST_FILE];
+
+  const files = [];
+  if (process.env.MAOQIYU_HOME) {
+    files.push(path.join(process.env.MAOQIYU_HOME, 'host.json'));
+  }
+  if (process.env.DSHCTL_HOME) {
+    files.push(path.join(process.env.DSHCTL_HOME, 'host.json'));
+  }
+  if (files.length > 0) return [...new Set(files)];
+
+  return [
+    path.join(os.homedir(), '.maoqiyu', 'host.json'),
+    path.join(os.homedir(), '.dshctl', 'host.json'),
+  ];
 }
 
-function hostFilePath() {
-  return process.env.DSHCTL_HOST_FILE || path.join(stateDir(), 'host.json');
+function computeBridgeSignature() {
+  const parts = [];
+  for (const file of candidateHostFiles()) {
+    try {
+      const stat = fs.statSync(file);
+      parts.push(`${file}:${stat.mtimeMs}:${stat.size}`);
+    } catch {
+      parts.push(`${file}:missing`);
+    }
+  }
+  return parts.join('|');
 }
 
 function splitUrlToken(raw, source) {
@@ -81,8 +106,7 @@ function splitUrlToken(raw, source) {
   return { base, token };
 }
 
-function readBridgeFile() {
-  const file = hostFilePath();
+function readSingleBridgeFile(file) {
   let stat;
   try {
     stat = fs.statSync(file);
@@ -99,6 +123,7 @@ function readBridgeFile() {
   let url = null;
   let pid = null;
   let profile = null;
+  let bridge = null;
   let updatedAt = null;
   if (text.startsWith('{')) {
     try {
@@ -108,6 +133,7 @@ function readBridgeFile() {
           : (typeof data.loginUrl === 'string' ? data.loginUrl.trim() : null);
         pid = data.pid ?? null;
         profile = data.profile ?? null;
+        bridge = typeof data.bridge === 'string' ? data.bridge : null;
         updatedAt = data.updatedAt ?? null;
       }
     } catch {
@@ -117,7 +143,19 @@ function readBridgeFile() {
     url = text;
   }
   if (!url) return null;
-  return { url, pid, profile, updatedAt, mtimeMs: stat.mtimeMs, file };
+  return { url, pid, profile, bridge, updatedAt, mtimeMs: stat.mtimeMs, file };
+}
+
+function readBridgeFile() {
+  let best = null;
+  for (const file of candidateHostFiles()) {
+    const parsed = readSingleBridgeFile(file);
+    if (!parsed) continue;
+    if (!best || parsed.mtimeMs > best.mtimeMs) {
+      best = parsed;
+    }
+  }
+  return best;
 }
 
 function canonicalLocalPath(p) {
@@ -312,7 +350,7 @@ export class DshHostClient {
   constructor() {
     this.base = DEFAULT_BASE;
     this._token = null;
-    this._bridgeMtime = 0;
+    this._bridgeSig = '';
     this._bridgeMeta = null;
 
     // HTTP RPC peer cookie (interactions=none)
@@ -404,18 +442,18 @@ export class DshHostClient {
     }
   }
 
-  /** Reload base URL & token from env or ~/.dshctl/host.json. Returns true if target changed. */
+  /** Reload base URL & token from env or local bridge host.json. Returns true if target changed. */
   reloadConfig() {
     const prevBase = this.base;
     const prevToken = this._token;
 
     const envUrl = process.env.DSH_URL || null;
     const envToken = process.env.DSH_TOKEN || null;
+    this._bridgeSig = computeBridgeSignature();
     const bridge = readBridgeFile();
     this._bridgeMeta = bridge
-      ? { pid: bridge.pid, profile: bridge.profile, updatedAt: bridge.updatedAt }
+      ? { pid: bridge.pid, profile: bridge.profile, bridge: bridge.bridge, updatedAt: bridge.updatedAt }
       : null;
-    this._bridgeMtime = bridge ? bridge.mtimeMs : 0;
 
     const rawUrl = envUrl || bridge?.url || DEFAULT_BASE;
     const { base, token: urlToken } = splitUrlToken(rawUrl, envUrl ? 'DSH_URL' : (bridge ? 'host.json' : 'default'));
@@ -538,32 +576,25 @@ export class DshHostClient {
     });
   }
 
-  /** Check if host.json changed on disk (e.g., DSH restarted). */
+  /** Check if any candidate host.json changed on disk (e.g., DSH restarted). */
   _checkBridgeChanged() {
-    const file = hostFilePath();
-    try {
-      const stat = fs.statSync(file);
-      if (stat.mtimeMs !== this._bridgeMtime) {
-        return this.reloadConfig();
-      }
-    } catch {
-      if (this._bridgeMtime !== 0) {
-        return this.reloadConfig();
-      }
+    const sig = computeBridgeSignature();
+    if (sig !== this._bridgeSig) {
+      return this.reloadConfig();
     }
     return false;
   }
 
   _authError() {
     return new DshError(
-      '未认证（HTTP 401）：缺少可用登录令牌。桌面版请启动 DeepSeek Harness 并确认 dshctl-bridge 插件已启用（写入 ~/.dshctl/host.json）；Web 版请设置 DSH_URL（含 ?token=）或 DSH_TOKEN。',
+      '未认证（HTTP 401）：缺少可用登录令牌。桌面版请启动 DeepSeek Harness 并确认已启用内置的 maoqiyu-bridge（写入 ~/.maoqiyu/host.json，亦兼容 ~/.dshctl/host.json）；Web 版请设置 DSH_URL（含 ?token=）或 DSH_TOKEN。',
       'dsh/unauthenticated',
     );
   }
 
   _cannotConnectError(reason) {
     return new DshError(
-      `无法连接 DSH Host (${this.base})：${reason}。请确认 DeepSeek Harness Desktop 正在运行且已启用 dshctl-bridge，或通过 dsh --profile web 启动服务。`,
+      `无法连接 DSH Host (${this.base})：${reason}。请确认 DeepSeek Harness Desktop 正在运行且已启用 maoqiyu-bridge 桥接插件，或通过 dsh --profile web 启动服务。`,
       'dsh/offline',
     );
   }
@@ -588,7 +619,7 @@ export class DshHostClient {
     }
     if ([400, 401, 403].includes(res.status)) {
       throw new DshError(
-        `登录令牌无效或已过期（HTTP ${res.status}）。若 DSH 刚重启，请稍候桥接插件刷新 ~/.dshctl/host.json 或重新复制登录链接。`,
+        `登录令牌无效或已过期（HTTP ${res.status}）。若 DSH 刚重启，请稍候桥接插件刷新 ~/.maoqiyu/host.json（或 ~/.dshctl/host.json），或重新复制登录链接。`,
         'dsh/token-expired',
       );
     }
@@ -782,7 +813,7 @@ export class DshHostClient {
     this.reloadConfig();
     if (!this._token) {
       this._wsState = 'offline';
-      this._wsLastError = '未找到登录令牌（~/.dshctl/host.json 不存在或未设 DSH_TOKEN）';
+      this._wsLastError = '未找到登录令牌（~/.maoqiyu/host.json 与 ~/.dshctl/host.json 均不存在且未设 DSH_TOKEN）';
       this._scheduleWsReconnect(5000);
       throw this._authError();
     }

@@ -38,12 +38,14 @@
 - **Node.js >= 22**
 - **Google Antigravity** (Desktop App / IDE)
 - A running **DeepSeek Harness (DSH)** host (`0.3.x` or `0.4.x`), connected via **either**:
-  1. **DSH Desktop** (recommended): Install and enable the **`dshctl-bridge`** plugin from [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl), which automatically writes the active desktop host URL and login token to `~/.dshctl/host.json`. This MCP server watches `~/.dshctl/host.json` and hot-reconnects whenever DSH Desktop restarts.
+  1. **DSH Desktop** (recommended): Install the **bundled `maoqiyu-bridge` plugin** included in this repository's [`bridge/`](./bridge/) directory (also copied automatically into `~/.gemini/config/plugins/dsh/bridge` during installation). It writes the active desktop host URL and login token to `~/.maoqiyu/host.json`, and this MCP server watches it for zero-restart hot-reconnection. *(Already using a compatible `~/.dshctl/host.json` bridge? MaoQiYu detects it automatically too.)*
   2. **DSH Web (`dsh --profile web`)**: Copy the startup URL (including `?token=...`) and expose it via environment variables `DSH_URL` (or `DSH_URL` + `DSH_TOKEN`) in `mcp_config.json` or your shell environment.
 
 ## Installation
 
-### Option 1: Build & Install from Source (Recommended)
+### Step 1 — Install the Antigravity Plugin
+
+#### Option A: Build & Install from Source (Recommended)
 
 ```bash
 git clone https://github.com/Howson-Wright/maoqiyu.git
@@ -52,21 +54,33 @@ npm ci
 npm run build:install
 ```
 
-`npm run build:install` bundles `server/index.mjs` and `ui/console.html` and installs the complete plugin into `~/.gemini/config/plugins/dsh/` (`%USERPROFILE%\.gemini\config\plugins\dsh` on Windows).
+`npm run build:install` bundles `server/index.mjs` and `ui/console.html` and installs the complete plugin (including `bridge/`) into `~/.gemini/config/plugins/dsh/` (`%USERPROFILE%\.gemini\config\plugins\dsh` on Windows).
 
 Then open **Customizations → Plugins** in Antigravity (or restart MCP servers) to enable **猫骑鱼 (DSH Console)**.
 
-### Option 2: Prebuilt Release Archive
+#### Option B: Prebuilt Release Archive
 
 1. Download `maoqiyu-vX.Y.Z.zip` (or `.tar.gz`) from [GitHub Releases](https://github.com/Howson-Wright/maoqiyu/releases).
 2. Extract the `dsh/` folder into `~/.gemini/config/plugins/dsh/` (`%USERPROFILE%\.gemini\config\plugins\dsh` on Windows).
 3. Enable **猫骑鱼 (DSH Console)** in Antigravity's Plugins panel.
 
-> Prebuilt release archives include `THIRD_PARTY_NOTICES.md` with full license texts for all bundled dependencies.
+> Prebuilt release archives include `bridge/` and `THIRD_PARTY_NOTICES.md` (with full license texts for all bundled dependencies).
 
-## Connecting to DSH Web Without `dshctl-bridge`
+### Step 2 — Connect DSH Desktop (Bundled `maoqiyu-bridge`)
 
-If you run `dsh --profile web` instead of DSH Desktop with `dshctl-bridge`, add `env` to `~/.gemini/config/plugins/dsh/mcp_config.json`:
+DSH Desktop rotates its loopback port and login token on every launch. Install the tiny bundled bridge plugin once so MaoQiYu stays connected automatically:
+
+1. Open **DeepSeek Harness Desktop → Plugins → Add Plugin**.
+2. Paste the **absolute path** to the `bridge` folder installed in Step 1:
+   - **Windows**: `C:\Users\<YourName>\.gemini\config\plugins\dsh\bridge`
+   - **macOS / Linux**: `/Users/<YourName>/.gemini/config/plugins/dsh/bridge` (or `/home/<YourName>/.gemini/config/plugins/dsh/bridge`)
+3. Click **Install** and confirm **MaoQiYu Bridge** is enabled.
+
+*(If you have the `dsh` CLI installed, you can also run `dsh plugin add <absolute-path-to-bridge>`.)*
+
+## Connecting to DSH Web Without a Bridge
+
+If you run `dsh --profile web` instead of DSH Desktop with `maoqiyu-bridge`, add `env` to `~/.gemini/config/plugins/dsh/mcp_config.json`:
 
 ```json
 {
@@ -109,13 +123,13 @@ npm run notices
 
 ## Security & Privacy
 
-- Tokens from `~/.dshctl/host.json` or `DSH_URL`/`DSH_TOKEN` are exchanged strictly inside the local Node process and are **never** exposed to the MCP App iframe or LLM tool responses.
+- Tokens from `~/.maoqiyu/host.json`, `~/.dshctl/host.json`, or `DSH_URL`/`DSH_TOKEN` are exchanged strictly inside the local Node process and are **never** exposed to the MCP App iframe or LLM tool responses.
 - Approvals (`approval/request`), user questions (`user-questions/request`), and `danger-full-access` mode switches require explicit human approval (ideally clicked directly inside the Side Pane Console).
 - Third-party model API keys in `dsh_configure_model` are passed only by environment variable name (`apiKeyEnvVar`), never as plaintext secrets.
 
 ## Acknowledgments
 
-- Inspired by and compatible with **`dshctl-bridge`** (`~/.dshctl/host.json`) from [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl) (MIT License).
+- Inspired by [Qidianyan/dshctl](https://github.com/Qidianyan/dshctl) (MIT License) for pioneering headless local-API control of DeepSeek Harness (and kept backward-compatible with `~/.dshctl/host.json`).
 - Built for interoperability with [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (MIT License) using the [Model Context Protocol](https://modelcontextprotocol.io/) SDK and `@modelcontextprotocol/ext-apps`.
 
 ## License

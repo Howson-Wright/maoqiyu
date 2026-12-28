@@ -403,15 +403,76 @@ function createMockDshHost({ versionMode = '0.4' } = {}) {
   };
 }
 
+async function testBundledBridgePlugin() {
+  const bridgeMod = await import('./bridge/index.js');
+  assert.equal(bridgeMod.name, 'maoqiyu-bridge');
+  assert.deepEqual(bridgeMod.inject, ['webServer', 'webApp']);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maoqiyu-bridge-test-'));
+  const bridgeHostFile = path.join(tmpDir, 'host.json');
+  const prevEnv = process.env.MAOQIYU_HOST_FILE;
+  process.env.MAOQIYU_HOST_FILE = bridgeHostFile;
+
+  try {
+    let cleanupFn = null;
+    const mockCtx = {
+      webServer: {},
+      webApp: { getAdvertisedUrl: () => 'http://127.0.0.1:9463/' },
+      emit(_target, event, _advertised, entries) {
+        if (event === 'webserver/entry-url') {
+          entries.push({ url: `http://127.0.0.1:9463/?token=${SECRET_TOKEN}` });
+        }
+      },
+      effect(fn) {
+        cleanupFn = fn();
+      },
+    };
+    bridgeMod.apply(mockCtx);
+    assert.ok(fs.existsSync(bridgeHostFile), 'maoqiyu-bridge must write host.json');
+    const written = JSON.parse(fs.readFileSync(bridgeHostFile, 'utf-8'));
+    assert.equal(written.url, `http://127.0.0.1:9463/?token=${SECRET_TOKEN}`);
+    assert.equal(written.pid, process.pid);
+    assert.equal(written.bridge, 'maoqiyu-bridge');
+
+    // Dispose cleans up host.json when owned by same PID
+    cleanupFn();
+    assert.equal(fs.existsSync(bridgeHostFile), false, 'maoqiyu-bridge must unlink host.json on unload');
+
+    // Dispose must NOT unlink host.json if replaced by a newer PID
+    bridgeMod.apply(mockCtx);
+    fs.writeFileSync(bridgeHostFile, JSON.stringify({ url: written.url, pid: process.pid + 999 }));
+    cleanupFn();
+    assert.equal(fs.existsSync(bridgeHostFile), true, 'maoqiyu-bridge must keep host.json owned by another PID');
+    console.log('[PASS] Bundled maoqiyu-bridge plugin (atomic write + PID-safe unload cleanup)');
+  } finally {
+    if (prevEnv === undefined) delete process.env.MAOQIYU_HOST_FILE;
+    else process.env.MAOQIYU_HOST_FILE = prevEnv;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 async function runTests() {
-  const tmpHostFile = path.join(os.tmpdir(), `dsh-test-host-${Date.now()}.json`);
-  // Start with offline dead port to test offline resilience first
-  fs.writeFileSync(tmpHostFile, JSON.stringify({ url: `http://127.0.0.1:1/?token=${SECRET_TOKEN}` }));
+  await testBundledBridgePlugin();
+
+  const tmpMaoqiyuHome = fs.mkdtempSync(path.join(os.tmpdir(), 'maoqiyu-home-test-'));
+  const tmpDshctlHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dshctl-home-test-'));
+  const tmpHostFile = path.join(tmpMaoqiyuHome, 'host.json');
+  const tmpLegacyHostFile = path.join(tmpDshctlHome, 'host.json');
+  // Start with offline dead port in ~/.maoqiyu/host.json to test offline resilience first
+  fs.writeFileSync(tmpHostFile, JSON.stringify({ url: `http://127.0.0.1:1/?token=${SECRET_TOKEN}`, bridge: 'maoqiyu-bridge' }));
 
   const transport = new StdioClientTransport({
     command: 'node',
     args: [SERVER_BIN],
-    env: { ...process.env, DSHCTL_HOST_FILE: tmpHostFile, DSH_URL: '', DSH_TOKEN: '' },
+    env: {
+      ...process.env,
+      MAOQIYU_HOST_FILE: '',
+      DSHCTL_HOST_FILE: '',
+      MAOQIYU_HOME: tmpMaoqiyuHome,
+      DSHCTL_HOME: tmpDshctlHome,
+      DSH_URL: '',
+      DSH_TOKEN: '',
+    },
   });
   const client = new Client({ name: 'e2e-harness', version: '1.0.0' }, {});
   await client.connect(transport);
@@ -622,17 +683,17 @@ async function runTests() {
       await mock03.close();
     }
 
-    // 6. Hot-upgrade back from 0.3 -> 0.4 without restarting MCP server!
+    // 6. Hot-upgrade back from 0.3 -> 0.4 via legacy ~/.dshctl/host.json (dual-bridge compatibility)!
     const mock04Again = createMockDshHost({ versionMode: '0.4' });
     const url04Again = await mock04Again.start();
     try {
       await new Promise((r) => setTimeout(r, 80));
-      fs.writeFileSync(tmpHostFile, JSON.stringify({ url: `${url04Again}?token=${SECRET_TOKEN}`, pid: process.pid + 2 }));
+      fs.writeFileSync(tmpLegacyHostFile, JSON.stringify({ url: `${url04Again}?token=${SECRET_TOKEN}`, pid: process.pid + 2 }));
       const stUp = await client.callTool({ name: 'dsh_status', arguments: {} });
       assert.equal(stUp.structuredContent.capabilities.detectedGeneration, '0.4.x');
       const s04Up = await client.callTool({ name: 'dsh_search', arguments: { query: 'upgraded' } });
       assert.equal(s04Up.structuredContent.protocol, 'v0.4-stream');
-      console.log('[PASS] Live 0.3 -> 0.4 hot-upgrade re-detection without MCP restart');
+      console.log('[PASS] Live 0.3 -> 0.4 hot-upgrade + dual-bridge (~/.maoqiyu & ~/.dshctl) auto-switch');
     } finally {
       await mock04Again.close();
     }
@@ -640,7 +701,8 @@ async function runTests() {
     console.log('\nALL E2E TESTS PASSED!');
   } finally {
     await client.close();
-    fs.rmSync(tmpHostFile, { force: true });
+    fs.rmSync(tmpMaoqiyuHome, { recursive: true, force: true });
+    fs.rmSync(tmpDshctlHome, { recursive: true, force: true });
   }
 }
 

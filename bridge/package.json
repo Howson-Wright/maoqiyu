@@ -1,0 +1,28 @@
+{
+  "name": "maoqiyu-bridge",
+  "version": "1.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "MaoQiYu (猫骑鱼) local DSH Desktop bridge — writes the active Host login link to ~/.maoqiyu/host.json.",
+  "type": "module",
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
