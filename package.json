@@ -1,0 +1,44 @@
+{
+  "name": "maoqiyu",
+  "version": "1.1.0",
+  "description": "猫骑鱼 (Cat Rides Fish) — Unofficial Antigravity plugin (MCP server + SEP-1865 MCP App Side Pane Console + /dsh skill) for DeepSeek Harness (DSH 0.3/0.4+).",
+  "license": "MIT",
+  "author": "114514489 <https://github.com/114514489>",
+  "homepage": "https://github.com/114514489/maoqiyu#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/114514489/maoqiyu.git"
+  },
+  "bugs": {
+    "url": "https://github.com/114514489/maoqiyu/issues"
+  },
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:install": "node build.mjs --install",
+    "test": "node test-e2e.mjs",
+    "audit:palette": "node scripts/audit-palette.mjs",
+    "notices": "node scripts/generate-notices.mjs",
+    "verify": "npm run build && npm run audit:palette && npm test"
+  },
+  "keywords": [
+    "maoqiyu",
+    "cat-rides-fish",
+    "antigravity",
+    "dsh",
+    "deepseek-harness",
+    "mcp",
+    "mcp-app",
+    "plugin"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "esbuild": "^0.28.2",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  }
+}

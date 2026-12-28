@@ -1,0 +1,18 @@
+{
+  "name": "dsh",
+  "displayName": "猫骑鱼 (DSH Console)",
+  "version": "1.1.0",
+  "description": "猫骑鱼 (Cat Rides Fish) — Unofficial Antigravity plugin for DeepSeek Harness (DSH 0.3/0.4+): control local sessions, multi-root workspaces, approvals, questions, background jobs, and models via a streaming MCP server and native Side Pane Console.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "114514489",
+    "url": "https://github.com/114514489"
+  },
+  "homepage": "https://github.com/114514489/maoqiyu",
+  "repository": "https://github.com/114514489/maoqiyu",
+  "suggestedPrompts": [
+    "打开猫骑鱼（DSH Console）侧边栏，查看当前运行中的会话和待处理审批",
+    "让 dsh 在当前目录新建一个 standard 会话排查并修复测试失败",
+    "全文搜索 dsh 历史会话里最近的架构讨论或重构记录"
+  ]
+}

@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build outputs (Approach A: build from source or download from GitHub Releases)
+server/
+ui/
+dist/
+THIRD_PARTY_NOTICES.md
+
+# Local runtime / OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
