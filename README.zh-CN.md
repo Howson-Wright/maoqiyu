@@ -46,7 +46,7 @@
 ### 方式一：从源码构建并安装（推荐）
 
 ```bash
-git clone https://github.com/114514489/maoqiyu.git
+git clone https://github.com/Howson-Wright/maoqiyu.git
 cd maoqiyu
 npm ci
 npm run build:install
@@ -58,7 +58,7 @@ npm run build:install
 
 ### 方式二：下载预编译 Release 包
 
-1. 前往 [GitHub Releases](https://github.com/114514489/maoqiyu/releases) 下载 `maoqiyu-vX.Y.Z.zip`（或 `.tar.gz`）。
+1. 前往 [GitHub Releases](https://github.com/Howson-Wright/maoqiyu/releases) 下载 `maoqiyu-vX.Y.Z.zip`（或 `.tar.gz`）。
 2. 将压缩包内的 `dsh/` 文件夹解压至 `~/.gemini/config/plugins/dsh/`（Windows 为 `%USERPROFILE%\.gemini\config\plugins\dsh`）。
 3. 在 Antigravity 插件页启用 **猫骑鱼 (DSH Console)**。
 

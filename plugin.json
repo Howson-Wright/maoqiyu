@@ -5,11 +5,11 @@
   "description": "猫骑鱼 (Cat Rides Fish) — Unofficial Antigravity plugin for DeepSeek Harness (DSH 0.3/0.4+): control local sessions, multi-root workspaces, approvals, questions, background jobs, and models via a streaming MCP server and native Side Pane Console.",
   "logo": "assets/logo.png",
   "author": {
-    "name": "114514489",
-    "url": "https://github.com/114514489"
+    "name": "Howson-Wright",
+    "url": "https://github.com/Howson-Wright"
   },
-  "homepage": "https://github.com/114514489/maoqiyu",
-  "repository": "https://github.com/114514489/maoqiyu",
+  "homepage": "https://github.com/Howson-Wright/maoqiyu",
+  "repository": "https://github.com/Howson-Wright/maoqiyu",
   "suggestedPrompts": [
     "打开猫骑鱼（DSH Console）侧边栏，查看当前运行中的会话和待处理审批",
     "让 dsh 在当前目录新建一个 standard 会话排查并修复测试失败",

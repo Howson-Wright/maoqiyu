@@ -3,14 +3,14 @@
   "version": "1.1.0",
   "description": "猫骑鱼 (Cat Rides Fish) — Unofficial Antigravity plugin (MCP server + SEP-1865 MCP App Side Pane Console + /dsh skill) for DeepSeek Harness (DSH 0.3/0.4+).",
   "license": "MIT",
-  "author": "114514489 <https://github.com/114514489>",
-  "homepage": "https://github.com/114514489/maoqiyu#readme",
+  "author": "Howson-Wright <https://github.com/Howson-Wright>",
+  "homepage": "https://github.com/Howson-Wright/maoqiyu#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/114514489/maoqiyu.git"
+    "url": "https://github.com/Howson-Wright/maoqiyu.git"
   },
   "bugs": {
-    "url": "https://github.com/114514489/maoqiyu/issues"
+    "url": "https://github.com/Howson-Wright/maoqiyu/issues"
   },
   "type": "commonjs",
   "engines": {

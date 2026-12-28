@@ -46,7 +46,7 @@
 ### Option 1: Build & Install from Source (Recommended)
 
 ```bash
-git clone https://github.com/114514489/maoqiyu.git
+git clone https://github.com/Howson-Wright/maoqiyu.git
 cd maoqiyu
 npm ci
 npm run build:install
@@ -58,7 +58,7 @@ Then open **Customizations → Plugins** in Antigravity (or restart MCP servers)
 
 ### Option 2: Prebuilt Release Archive
 
-1. Download `maoqiyu-vX.Y.Z.zip` (or `.tar.gz`) from [GitHub Releases](https://github.com/114514489/maoqiyu/releases).
+1. Download `maoqiyu-vX.Y.Z.zip` (or `.tar.gz`) from [GitHub Releases](https://github.com/Howson-Wright/maoqiyu/releases).
 2. Extract the `dsh/` folder into `~/.gemini/config/plugins/dsh/` (`%USERPROFILE%\.gemini\config\plugins\dsh` on Windows).
 3. Enable **猫骑鱼 (DSH Console)** in Antigravity's Plugins panel.
 
