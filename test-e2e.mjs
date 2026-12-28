@@ -123,11 +123,13 @@ function createMockDshHost({ versionMode = '0.4' } = {}) {
         if (method === 'session/prompt') {
           return reply({ accepted: true });
         }
-        if (method === 'session/useModel') {
-          return reply({ selection: args.request?.selection || {} });
+        if (method === 'session/selectModel') {
+          const r = args.request || {};
+          if (!r.sessionId || !r.provider || !r.model) return fail('gateway/arguments-invalid', 'missing sessionId/provider/model');
+          return reply({ selection: { provider: r.provider, model: r.model, reasoningEffort: r.reasoningEffort } });
         }
-        if (method === 'session/setAgentPreset') {
-          return reply({ preset: args.request?.preset || 'standard' });
+        if (method === 'agentPresets/select') {
+          return reply({ preset: args.agentPreset || 'standard' });
         }
         if (method === 'session/wait') {
           return reply({
@@ -599,7 +601,7 @@ async function runTests() {
       assert.equal(taskRes.structuredContent.workspace?.workspaceId, 'ws-001');
       assert.equal(taskRes.structuredContent.status, 'input-required');
       assert.ok(taskRes.structuredContent.finalReply.includes('准备执行测试'));
-      assert.ok(mock04.receivedRpcCalls.some((c) => c.method === 'session/useModel' && c.args.request?.selection?.reasoningEffort === 'max'));
+      assert.ok(mock04.receivedRpcCalls.some((c) => c.method === 'session/selectModel' && c.args.request?.provider === 'deepseek-account' && c.args.request?.model === 'deepseek-v4' && c.args.request?.reasoningEffort === 'max'));
       console.log('[PASS] 1-step dsh_run_task (guardrails + multi-root workspace + model/effort + session/wait)');
     } finally {
       await mock04.close();

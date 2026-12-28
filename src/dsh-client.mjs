@@ -707,8 +707,9 @@ export class DshHostClient {
       'session/create',
       'session/prompt',
       'session/cancel',
-      'session/useModel',
-      'session/setAgentPreset',
+      'session/selectModel',
+      'agentPresets/select',
+      'permissionPresets/set',
       'session/fork',
       'session/resumeQueue',
       'session/rename',
@@ -2532,7 +2533,7 @@ export class DshHostClient {
     const configOps = [];
     if (preset && sessionOrigin !== 'created') {
       configOps.push(
-        this.rpc('session/setAgentPreset', { request: { sessionId: targetSessionId, preset } }),
+        this.rpc('agentPresets/select', { agentId: targetSessionId, agentPreset: preset }),
       );
     }
     if (model || provider || reasoningEffort) {
@@ -2563,10 +2564,10 @@ export class DshHostClient {
       if (!targetProv || !targetModel) {
         throw new DshError(`无法解析模型 ${provider || ''}/${model || ''}，请先用 dsh_catalog(kind="models") 查看可用模型。`, 'dsh/model-not-found');
       }
-      const selection = { provider: targetProv, model: targetModel };
-      if (reasoningEffort) selection.reasoningEffort = reasoningEffort;
+      const req = { sessionId: targetSessionId, provider: targetProv, model: targetModel };
+      if (reasoningEffort) req.reasoningEffort = reasoningEffort;
       configOps.push(
-        this.rpc('session/useModel', { request: { sessionId: targetSessionId, selection } }),
+        this.rpc('session/selectModel', { request: req }),
       );
     }
     if (permissionPreset) {
